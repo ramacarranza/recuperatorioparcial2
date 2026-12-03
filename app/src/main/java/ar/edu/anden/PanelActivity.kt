@@ -24,7 +24,7 @@ class PanelActivity : ComponentActivity(), SensorEventListener {
         setContentView(R.layout.panel)
         tilt = findViewById(R.id.tilt)
         findViewById<ComposeView>(R.id.board).setContent {
-            Board(model.state.collectAsStateWithLifecycle().value, { model.load(true) }, model::inspect)
+            Board(model.state.collectAsStateWithLifecycle().value, { model.load(true) }, model::inspect, model::closeDetail)
         }
     }
     override fun onResume() {

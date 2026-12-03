@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit) {
+fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit, close: () -> Unit) {
     MaterialTheme {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -23,6 +23,7 @@ fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit) {
                         Column(Modifier.padding(12.dp)) {
                             Text("Ficha · ${robot.id}", style = MaterialTheme.typography.titleLarge)
                             Text("${robot.sector} · Batería ${robot.battery}%")
+                            TextButton(onClick = close) { Text("Cerrar ficha") }
                         }
                     }
                 }
