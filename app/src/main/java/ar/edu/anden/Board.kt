@@ -15,7 +15,8 @@ fun Board(
     refresh: () -> Unit,
     inspect: (Robot) -> Unit,
     close: () -> Unit,
-    setLowOnly: (Boolean) -> Unit
+    setLowOnly: (Boolean) -> Unit,
+    markReviewed: () -> Unit
 ) {
     MaterialTheme {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -30,7 +31,11 @@ fun Board(
                         Column(Modifier.padding(12.dp)) {
                             Text("Ficha · ${robot.id}", style = MaterialTheme.typography.titleLarge)
                             Text("${robot.sector} · Batería ${robot.battery}%")
-                            TextButton(onClick = close) { Text("Cerrar ficha") }
+                            if (state.detailReviewed) Text("✓ Revisada", color = MaterialTheme.colorScheme.primary)
+                            Row {
+                                if (!state.detailReviewed) Button(onClick = markReviewed) { Text("Marcar como revisada") }
+                                TextButton(onClick = close) { Text("Cerrar ficha") }
+                            }
                         }
                     }
                 }
@@ -45,7 +50,8 @@ fun Board(
             }
             items(state.rows, key = { it.id }) { robot ->
                 OutlinedButton(onClick = { inspect(robot) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${robot.id} · ${robot.sector} · ${robot.battery}%")
+                    val mark = if (robot.id in state.reviewed) " · ✓" else ""
+                    Text("${robot.id} · ${robot.sector} · ${robot.battery}%$mark")
                 }
             }
         }

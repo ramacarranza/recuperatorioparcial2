@@ -14,12 +14,28 @@ interface FleetApi {
     @GET("fleet") suspend fun read(): List<Robot>
 }
 
-class FleetStore(context: Context) : SQLiteOpenHelper(context, "anden.db", null, 1) {
+class FleetStore(context: Context) : SQLiteOpenHelper(context, "anden.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE fleet(id TEXT PRIMARY KEY, sector TEXT NOT NULL, battery INTEGER NOT NULL)")
         db.execSQL("INSERT INTO fleet VALUES ('DEMO-01','Taller (muestra)',68)")
+        createReviewed(db)
     }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createReviewed(db)
+    }
+
+    // Tabla aparte de fleet: replace() no la toca, así la marca sobrevive a cada actualización.
+    private fun createReviewed(db: SQLiteDatabase) =
+        db.execSQL("CREATE TABLE IF NOT EXISTS reviewed(id TEXT PRIMARY KEY)")
+
+    fun reviewed(): Set<String> = readableDatabase.rawQuery("SELECT id FROM reviewed", null).use { cursor ->
+        buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+    }
+
+    // Idempotente: marcar dos veces deja una sola fila.
+    fun markReviewed(id: String) {
+        writableDatabase.execSQL("INSERT OR IGNORE INTO reviewed(id) VALUES (?)", arrayOf(id))
+    }
 
     fun read(): List<Robot> = readableDatabase.rawQuery(
         "SELECT id,sector,battery FROM fleet ORDER BY id", null
@@ -55,6 +71,8 @@ class FleetRepository(context: Context) {
         .addConverterFactory(GsonConverterFactory.create()).build().create(FleetApi::class.java)
 
     fun local() = store.read()
+    fun reviewed() = store.reviewed()
+    fun markReviewed(id: String) = store.markReviewed(id)
     suspend fun refresh(): List<Robot> {
         store.replace(api.read())
         return local()
