@@ -85,6 +85,8 @@ class PanelModel(app: Application, private val saved: SavedStateHandle) : Androi
                 io.update { it.copy(status = if (remote) "Actualización recibida" else "Copia local") }
             } catch (cancel: CancellationException) {
                 throw cancel
+            } catch (invalid: InvalidRoundException) {
+                io.update { it.copy(status = "Ronda rechazada: ${invalid.message}. Se conserva la última copia válida.") }
             } catch (error: Exception) {
                 io.update { it.copy(status = "Lectura fallida. Podés reintentar.") }
             } finally {
