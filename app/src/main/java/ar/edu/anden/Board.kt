@@ -5,11 +5,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit, close: () -> Unit) {
+fun Board(
+    state: PanelState,
+    refresh: () -> Unit,
+    inspect: (Robot) -> Unit,
+    close: () -> Unit,
+    setLowOnly: (Boolean) -> Unit
+) {
     MaterialTheme {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -28,7 +35,14 @@ fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit, clos
                     }
                 }
             }
-            item { Text("Unidades (${state.rows.size})", style = MaterialTheme.typography.titleMedium) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = state.lowOnly, onCheckedChange = setLowOnly)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Solo batería baja (< 30 %)")
+                }
+                Text("Unidades (${state.rows.size})", style = MaterialTheme.typography.titleMedium)
+            }
             items(state.rows, key = { it.id }) { robot ->
                 OutlinedButton(onClick = { inspect(robot) }, modifier = Modifier.fillMaxWidth()) {
                     Text("${robot.id} · ${robot.sector} · ${robot.battery}%")

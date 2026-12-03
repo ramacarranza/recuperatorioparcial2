@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 /** Lo que ve la pantalla: se calcula siempre a partir del estado de origen del modelo. */
 data class PanelState(
     val rows: List<Robot> = emptyList(),
+    val lowOnly: Boolean = false,
     val detail: Robot? = null,
     val busy: Boolean = false,
     val status: String = ""
@@ -28,15 +29,18 @@ private data class Io(val busy: Boolean = false, val status: String = "")
 class PanelModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     private val repo = FleetRepository(app)
 
-    // Estado de origen: la flota completa vigente y el id de la unidad abierta.
+    // Estado de origen: la flota completa vigente, el id de la unidad abierta y el filtro.
     private val fleet = MutableStateFlow<List<Robot>>(emptyList())
     private val selectedId = saved.getStateFlow<String?>(SELECTED, null)
+    private val lowOnly = saved.getStateFlow(LOW_ONLY, false)
     private val io = MutableStateFlow(Io())
 
-    // La ficha se busca por id en la flota vigente: nunca queda una copia vieja.
-    val state: StateFlow<PanelState> = combine(fleet, selectedId, io) { robots, id, io ->
+    // La ficha se busca por id en la flota completa: nunca queda una copia vieja
+    // y el filtro solo cambia la lista, no la ficha.
+    val state: StateFlow<PanelState> = combine(fleet, selectedId, lowOnly, io) { robots, id, low, io ->
         PanelState(
-            rows = robots,
+            rows = if (low) robots.filter { it.battery < LOW_BATTERY } else robots,
+            lowOnly = low,
             detail = robots.find { it.id == id },
             busy = io.busy,
             status = io.status
@@ -47,6 +51,7 @@ class PanelModel(app: Application, private val saved: SavedStateHandle) : Androi
 
     fun inspect(robot: Robot) { saved[SELECTED] = robot.id }
     fun closeDetail() { saved[SELECTED] = null }
+    fun setLowOnly(enabled: Boolean) { saved[LOW_ONLY] = enabled }
 
     fun load(remote: Boolean) {
         if (io.value.busy) return
@@ -73,5 +78,7 @@ class PanelModel(app: Application, private val saved: SavedStateHandle) : Androi
 
     private companion object {
         const val SELECTED = "selectedId"
+        const val LOW_ONLY = "lowOnly"
+        const val LOW_BATTERY = 30
     }
 }
